@@ -1,38 +1,238 @@
-<html>
-	<head>
-		<title>My first Three.js app</title>
-		<style>
-			body { margin: 0; }
-			canvas { width: 100%; height: 100% }
-		</style>
-	</head>
-	<body>
-		<script src="js/three.js"></script>
-		<script>
-			var scene = new THREE.Scene();
-			var camera = new THREE.PerspectiveCamera( 75, window.innerWidth/window.innerHeight, 0.1, 1000 );
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кто ты из группы Дятлова? — тест</title>
+<style>
+  :root{
+    --bg:#101821; --panel:#1b2733; --panel2:#22303e;
+    --text:#e8eef4; --muted:#9fb3c4; --accent:#7fd1c9; --accent2:#e9b872;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:Georgia,'Times New Roman',serif;
+    background:linear-gradient(180deg,#0d141b 0%,#101821 60%,#13202b 100%);
+    color:var(--text); min-height:100vh;
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:32px 20px 60px;}
+  header{text-align:center; margin-bottom:28px;}
+  .snow{position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0;}
+  header h1{font-size:2rem; font-weight:normal; letter-spacing:.5px;}
+  header .sub{color:var(--muted); margin-top:10px; font-size:1.05rem; font-style:italic;}
+  .card{
+    background:var(--panel); border:1px solid #2c3d4d; border-radius:16px;
+    padding:28px; box-shadow:var(--shadow); position:relative; z-index:1;
+  }
+  .intro p{color:var(--muted); line-height:1.7; margin-bottom:14px;}
+  .intro b{color:var(--text);}
+  .btn{
+    display:inline-block; background:var(--accent); color:#0d141b; border:none;
+    padding:14px 34px; border-radius:30px; font-size:1.05rem; font-family:inherit;
+    cursor:pointer; transition:transform .15s, box-shadow .15s; font-weight:bold;
+  }
+  .btn:hover{transform:translateY(-2px); box-shadow:0 8px 20px rgba(127,209,201,.25);}
+  .btn.ghost{background:transparent; color:var(--muted); border:1px solid #3a4d5f; margin-left:10px;}
+  .progress{height:6px; background:#2c3d4d; border-radius:3px; margin-bottom:24px; overflow:hidden;}
+  .progress div{height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); width:0; transition:width .3s;}
+  .qnum{color:var(--accent2); font-size:.9rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:8px;}
+  .qtext{font-size:1.3rem; margin-bottom:22px; line-height:1.5;}
+  .answer{
+    display:block; width:100%; text-align:left; background:var(--panel2);
+    color:var(--text); border:1px solid #33465a; border-radius:12px;
+    padding:15px 18px; margin-bottom:12px; font-size:1rem; font-family:inherit;
+    cursor:pointer; transition:border-color .15s, background .15s, transform .1s;
+    line-height:1.5;
+  }
+  .answer:hover{border-color:var(--accent); background:#28394a; transform:translateX(4px);}
+  .answer.selected{border-color:var(--accent); background:#2b4152;}
+  .result-head{text-align:center; margin-bottom:20px;}
+  .result-name{font-size:1.7rem; color:var(--accent2); margin:12px 0 4px;}
+  .result-role{color:var(--muted); font-style:italic; margin-bottom:20px;}
+  .result-text{line-height:1.8; color:var(--text); margin-bottom:20px;}
+  .bars{margin-top:8px;}
+  .bar{margin-bottom:10px;}
+  .bar .label{display:flex; justify-content:space-between; color:var(--muted); font-size:.9rem; margin-bottom:4px;}
+  .bar .track{height:10px; background:#2c3d4d; border-radius:5px; overflow:hidden;}
+  .bar .fill{height:100%; background:var(--accent); border-radius:5px; transition:width .8s ease;}
+  .memory{background:var(--panel2); border-left:3px solid var(--accent2); padding:14px 18px; border-radius:0 10px 10px 0; color:var(--muted); font-style:italic; margin:20px 0;}
+  footer{text-align:center; color:#5f7385; font-size:.85rem; margin-top:36px; line-height:1.7; position:relative; z-index:1;}
+  .hidden{display:none;}
+  @media(max-width:520px){ header h1{font-size:1.5rem;} .card{padding:20px;} }
+</style>
+</head>
+<body>
+<canvas class="snow" id="snow"></canvas>
+<div class="wrap">
+  <header>
+    <h1>Кто ты из группы Дятлова?</h1>
+    <div class="sub">2 февраля 1959 года · Северный Урал · перевал «1079»</div>
+  </header>
 
-			var renderer = new THREE.WebGLRenderer();
-			renderer.setSize( window.innerWidth, window.innerHeight );
-			document.body.appendChild( renderer.domElement );
+  <div class="card" id="screen-intro">
+    <div class="intro">
+      <p>Группа горно-спортивного туризма под руководством <b>Игоря Дятлова</b> из Уральского политехнического института отправилась на Северный Урал — к горе Холатчахль. Из десяти человек в поход пошли девять: Юрий Юдин вынужден был вернуться из-за болезни.</p>
+      <p>Каждый из них был живым человеком со своим характером: кто-то вёл за собой, кто-то держал команду тёплым словом, кто-то шутил у костра или фотогафировал закат. Этот тест — шуточный и бережный: он не про трагедию, а про характеры, которые мы помним.</p>
+      <p>Ответьте на <b>12 вопросов</b> честно — и узнайте, с кем из ребят вы больше всего совпадаете по духу.</p>
+      <div style="text-align:center; margin-top:24px;">
+        <button class="btn" onclick="startQuiz()">Пройти тест</button>
+      </div>
+    </div>
+  </div>
 
-			var geometry = new THREE.BoxGeometry( 10, 3, 1 );
-			var material = new THREE.MeshBasicMaterial( { color: 0xffff00 } );
-			var cube = new THREE.Mesh( geometry, material );
-			scene.add( cube );
+  <div class="card hidden" id="screen-quiz">
+    <div class="progress"><div id="prog"></div></div>
+    <div class="qnum" id="qnum"></div>
+    <div class="qtext" id="qtext"></div>
+    <div id="answers"></div>
+    <div style="margin-top:16px;"><button class="btn ghost" id="backBtn" onclick="prevQ()">← Назад</button></div>
+  </div>
 
-			camera.position.z = 5;
+  <div class="card hidden" id="screen-result">
+    <div class="result-head">
+      <div class="qnum">Ваш результат</div>
+      <div class="result-name" id="rname"></div>
+      <div class="result-role" id="rrole"></div>
+    </div>
+    <div class="result-text" id="rtext"></div>
+    <div class="memory" id="rmem"></div>
+    <div class="qnum" style="margin-top:8px;">Совпадение по всем участникам</div>
+    <div class="bars" id="bars"></div>
+    <div style="text-align:center; margin-top:26px;">
+      <button class="btn" onclick="location.reload()">Пройти заново</button>
+    </div>
+  </div>
 
-			var render = function () {
-				requestAnimationFrame( render );
+  <footer>Памяти студентов и выпускников Уральского политехнического института, 1959 год.<br>Тест создан с уважением — по мотивам воспоминаний близких и следственного дела.</footer>
+</div>
 
-				cube.rotation.x += 0.1;
-				cube.rotation.y += 0.1;
-                
-				renderer.render(scene, camera);
-			};
+<script>
+const questions = [
+  {q:"Вы готовитесь к дальнему походу. С чего начнёте?",
+   a:[["Составлю подробный маршрут с запасными вариантами",["d"]],["Проверю, всё ли у ребят есть по погребам и одежде",["k","j"]],["Захвачу гитару и плёнку — поход без песен не поход",["dub","tibo"]],["Буду сгонять до последнего момента, но всё успею",["dor"]]]},
+  {q:"В группе разгорелся спор о маршруте. Что вы будете делать?",
+   a:[["Аргументирую свою точку зрения — логично и до конца",["d"]],["Прерву спор: «Мы же одна команда, найдём решение вместе»",["kol","zina"]],["Выслушаю обе стороны и предложу неожиданный третий путь",["kol","j"]],["Пошучу, чтобы разрядить обстановку",["dor","tibo"]]]},
+  {q:"Что для вас сложнее всего вынести в походе?",
+   a:[["Ошибку в расчётах, из-за которой пострадает группа",["d","j"]],["Плохую еду и суматоху — я ценю порядок и уют",["zina","dub"]],["Скуку — монотонность для меня хуже усталости",["tibo","dor"]],["Пустые разговоры — я не про слова, я про дело",["d","zol"]]]},
+  {q:"Как вы вели себя в институте?",
+   a:[["Отличник с принципами: по мне можно сверять стандарты",["d","zina"]],["Спортсмен-затейник: первенства, походы, секции",["tibo","dor"]],["Парень сгущевого замеса: дружелюбный, весёлый, всеобщий любимец",["kriv","dor"]],["Серьёзный инженер, не шумный, но надёжный как автомат",["j","kol"]]]},
+  {q:"Вас назначили старшим в группе. Ваш стиль?",
+   a:[["Отвечу за всех — и потребую того же от каждого",["d","zol"]],["Не буду называться старшим: договоримся как равные",["dor","kriv"]],["Возьму ответственность, но с юмором и честным словом",["tibo"]],["Меня выберут не за звание, а за опыт — и я его оправдаю",["zol"]]]},
+  {q:"Выберите свою стихию.",
+   a:[["Ветер: быстрый, сильный, свободный",["tibo","kriv"]],["Горный хребет: надёжный, выверенный, вечный",["d","zol"]],["Тёплый огонь костра: около него всегда хочется остаться",["kol","j"]],["Снег: тихий, творческий, каждый раз — новый узор",["dub","zina"]]]},
+  {q:"Как к вам найти подход?",
+   a:[["Говорить о цели, плане и результатах",["d","j"]],["Просто быть рядом и поговорить по душам",["kol","j"]],["Обсудить музыку, фото, стихи или интересный фильм",["dub","tibo"]],["Молча сделать что-то полезное — это скажет больше слов",["zina","zol"]]]},
+  {q:"Ребята вспоминают вас через много лет. Что вспомнят в первую очередь?",
+   a:[["То, как вы вели за собой и не сгибались перед трудностями",["d","zina"]],["Ваш смех и истории, под которые грелся каждый вечер",["dor","kriv"]],["Вашу доброту и то, что с вами всегда было спокойно",["kol","j"]],["Ваш творческий взгляд — то, как вы видели мир",["dub","tibo"]]]},
+  {q:"Пути по жизни ведут не туда, куда планировали. Ваша реакция?",
+   a:[["Пересчитаю план — и пойду по новому маршруту",["d","j"]],["Приму судьбу: значит, так лучше",["zol","j"]],["Найду в этом приключение — а приключения я люблю",["dor","tibo"]],["Расстроюсь, но буду держаться — не для себя одной",["kol","zina"]]]},
+  {q:"Что вы дарите близким без всяких поводов?",
+   a:[["Письма — длинные, тёплые, с заботой о каждом",["zina","kol"]],["Фотографии — чтобы они видели то, что вижу я",["dub","tibo"]],["Песни и стихи под гитару",["kriv","j"]],["Практичную помощь: починю, принесу, поддержу",["zol","d"]]]},
+  {q:"Ваша главная ценность в жизни?",
+   a:[["Долг и честность перед собой и другими",["d","zina"]],["Дружба — по-настоящему тёплая и на всю жизнь",["dor","kriv"]],["Красота и творчество — мир должен быть интересным",["dub","tibo"]],["Спокойствие и надёжность — чтобы рядом с вами было мирно",["kol","j","zol"]]]},
+  {q:"Один вечер у костра. Чем вы его заполните?",
+   a:[["Разговором о будущем: институт, экспедиции, планы",["d","zina"]],["Импровизированным концертом — гитара перешла по кругу",["kriv","j"]],["Смешными историями, чтобы заснуть с улыбкой",["dor","tibo"]],["Тишиной: смотреть на пламя и думать о хорошем",["kol","j"]]]}
+];
 
-			render();
-		</script>
-	</body>
+const chars = {
+  d:{name:"Игорь Дятлов", role:"Лидер и организатор маршрута",
+     text:"Вы — человек цели. Вы ставите задачу, продумываете путь до деталей и идёте впереди. За вами идут не потому, что вы требуете, а потому, что с вами кажется безопасно. Ваша принципиальность иногда кажется окружающим чрезмерной, но именно она делает планы реальными. Как говорил сам Игорь: «Организация должна быть высшего качества».",
+     mem:"Игорь был студентом физико-технического факультета УПИ, спортсменом 2-го разряда по лыжам и автором нескольких маршрутов. Родственники вспоминали его как целеустремлённого и требовательного — прежде всего к себе."},
+  zina:{name:"Зинаида Колмогорова", role:"Душа команды и совесть группы",
+     text:"Вы — тот человек, около которого все становятся добрее. Вы внимательны к мелочам, заботливы и не позволяете никаким обстоятельствам сбить себя с намеченного пути. Письма, которые вы пишете близким, хранят больше тепла, чем кажется вам самим. Ваша честность и целеустремлённость вдохновляют даже тех, кто старше вас.",
+     mem:"Зина училась на физико-техническом факультете УПИ, была отличницей и относилась к походам с большой серьёзностью. Её письма домой до сих пор читаются как маленький памятник светлой душе."},
+  j:{name:"Юрий Юдин", role:"Мечтатель, спасённый судьбой",
+     text:"Вы тонко чувствующий человек с инженерной точностью мышления и поэтической душой. В вас есть тихая сила: вы не шумите, но ваш голос слышат все. Судьба порой обходит вас стороной — и это подарок, а не наказание. Вы умеете быть благодарным и видеть хорошее даже там, где другие видят только испытание.",
+     mem:"Юдин заболел ещё до злополучного восхождения и вынужден был вернуться — единственный из группы. Он пережил всех товарищей и оставался с памятью о них до самой своей смерти, сохранив тёплые воспоминания о каждом."},
+  kol:{name:"Александр Колеватов", role:"Тихая опора группы",
+     text:"Вы — человек, который редко говорит первым, но когда говорит — все слушают. Ваш внутренний мир глубок и насыщен: музыка, книги, размышления. Внешняя сдержанность сочетается с абсолютной надёжностью: если вы пообещали — сделаете. Рядом с вами друзьям становится спокойно, даже когда вокруг шторм.",
+     mem:"Коля Колеватов, радиоинженер, был вдумчивым и спокойным. Товарищи отмечали его богатый внутренний мир и то, что в трудную минуту он оказывался рядом без лишних слов."},
+  dub:{name:"Любовь Дубинина", role:"Артистичная и открытая душа",
+     text:"Вы видите мир так, как его не видит никто другой. Съёмка, музыка, свет, композиция — всё это ваш способ говорить о том, о чём словами не получается. Вы открытая и дружелюбная, у вас есть характер и принципы, о которых вы не забываете даже в мелочах. Ваша творческая искра освещает любой поход.",
+     mem:"Люба Дубинина, студентка экономического факультета УПИ, славилась открытостью и добрым сердцем. В поход она взяла фотоаппарат — её снимки до сих пор рассказывают о том походе живее любых слов."},
+  dor:{name:"Юрий Дорошенко", role:"Энергия и оптимизм команды",
+     text:"Вы — тот, кто первым говорит «сегодня будет отличный день». Ваша открытость и общительность делают вас центром любой компании: с вами легко и в работе, и в шутке. При этом вы не просто весельчак — вы надёжный товарищ, который в трудную минуту берёт на себя больше, чем кто-либо.",
+     mem:"Юра Дорошенко был спортсменом, весёлым и общительным. Он единственный из найденных в первый день был в валенках — и это дало потом исследователям почву для многих размышлений."},
+  kriv:{name:"Георгий Кривонищенко", role:"«Гроза девичьих сердец» и душа компании",
+     text:"В вас есть обаяние, которое невозможно подделать: вы умеете смешить, петь, слышать людей и очаровывать их естественностью. За вашими шутками стоит серьёзный инженерный ум — вы просто не считаете нужным носить его напоказ. Друзья выбирают вас не за эффектность, а за искренность.",
+     mem:"Гоша Кривонищенко, выпускник УПИ и работник ОКБ, славился чувством юмора и общительностью. Его родители пережили сына и сохранили письма, в которых он писал о друзьях и походах с большой теплотой."},
+  tibo:{name:"Николай Тибо-Бриньоль", role:"Спортсмен и остроумный затейник",
+     text:"Вы — живая энергия в чистом виде. Быстрый, ловкий, с множеством идей и планов, вы не даёте окружающим скучать ни минуты. Ваша смелость и лёгкость на подъём делают вас незаменимым в приключении, а остроумие — любимцем компании. При этом вы умеете быть серьёзным, когда это действительно нужно.",
+     mem:"Слава Тибо-Бриньоль был спортсменом-разрядником и отличным затейником походов. Товарищи вспоминали его остроумие и любовь к художественной самодеятельности."},
+  zol:{name:"Николай Золотарёв", role:"Старший товарищ с богатым опытом",
+     text:"Вы — человек опыта и внутренней собранности. Ваши слова весят больше, чем слова других, потому что вы говорите только тогда, когда это нужно. Вы не гонитесь за лидерством, но в трудную минуту все смотрят на вас — и вы не подводите. Ваша спокойная мудрость держит группу на плаву.",
+     mem:"Коля Золотарёв был старшим в группе — инструктором туристической базы с военным прошлым. Его глубокий опыт и спокойствие ценились всеми, кто с ним ходил."}
+};
+
+let current = 0, answers = [], scores = {};
+
+function startQuiz(){
+  document.getElementById("screen-intro").classList.add("hidden");
+  document.getElementById("screen-quiz").classList.remove("hidden");
+  current = 0; answers = new Array(questions.length).fill(-1); scores = {};
+  for(let k in chars) scores[k]=0;
+  showQ();
+}
+function showQ(){
+  const q = questions[current];
+  document.getElementById("qnum").textContent = "Вопрос " + (current+1) + " из " + questions.length;
+  document.getElementById("qtext").textContent = q.q;
+  document.getElementById("prog").style.width = (current/questions.length*100)+"%";
+  const box = document.getElementById("answers"); box.innerHTML = "";
+  q.a.forEach((a,i)=>{
+    const b = document.createElement("button");
+    b.className = "answer" + (answers[current]===i ? " selected" : "");
+    b.textContent = a[0];
+    b.onclick = ()=> pick(i);
+    box.appendChild(b);
+  });
+  document.getElementById("backBtn").style.visibility = current>0 ? "visible" : "hidden";
+}
+function pick(i){
+  answers[current] = i;
+  if(current < questions.length-1){ current++; showQ(); }
+  else finish();
+}
+function prevQ(){ if(current>0){ current--; showQ(); } }
+function finish(){
+  answers.forEach((a,qi)=>{ if(a>=0) questions[qi].a[a][1].forEach(c=>scores[c]++); });
+  const ranked = Object.keys(chars).sort((x,y)=> scores[y]-scores[x] || (Math.random()-0.5));
+  const top = ranked[0], c = chars[top];
+  document.getElementById("screen-quiz").classList.add("hidden");
+  document.getElementById("screen-result").classList.remove("hidden");
+  document.getElementById("rname").textContent = c.name;
+  document.getElementById("rrole").textContent = c.role;
+  document.getElementById("rtext").textContent = c.text;
+  document.getElementById("rmem").textContent = c.mem;
+  const max = Math.max(...Object.values(scores));
+  const bars = document.getElementById("bars"); bars.innerHTML = "";
+  ranked.forEach(k=>{
+    const p = max>0 ? Math.round(scores[k]/max*100) : 0;
+    const d = document.createElement("div"); d.className="bar";
+    d.innerHTML = '<div class="label"><span>'+chars[k].name+'</span><span>'+scores[k]+'</span></div><div class="track"><div class="fill" style="width:0"></div></div>';
+    bars.appendChild(d);
+    requestAnimationFrame(()=> setTimeout(()=> d.querySelector(".fill").style.width = p+"%", 60));
+  });
+  document.getElementById("screen-result").scrollIntoView({behavior:"smooth"});
+}
+
+// снег
+const cnv = document.getElementById("snow"), ctx = cnv.getContext("2d");
+let flakes = [];
+function resize(){ cnv.width = innerWidth; cnv.height = innerHeight; }
+resize(); addEventListener("resize", resize);
+for(let i=0;i<80;i++) flakes.push({x:Math.random()*innerWidth, y:Math.random()*innerHeight, r:Math.random()*2.2+0.6, s:Math.random()*0.5+0.2, w:Math.random()*Math.PI*2});
+(function loop(){
+  ctx.clearRect(0,0,cnv.width,cnv.height);
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  flakes.forEach(f=>{
+    f.y += f.s; f.w += 0.01; f.x += Math.sin(f.w)*0.4;
+    if(f.y > innerHeight){ f.y = -5; f.x = Math.random()*innerWidth; }
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
+  });
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
 </html>
